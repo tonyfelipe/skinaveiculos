@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel do Lojista | Skina Veículos</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-title">← Voltar para a Loja</a>
+      <span class="badge">Painel Administrativo</span>
+    </div>
+  </header>
+
+  <main class="container admin-container">
+    <section class="admin-card" aria-labelledby="titulo-admin">
+      <h1 id="titulo-admin">Cadastrar ou Atualizar Veículo</h1>
+      <p class="admin-desc">Preencha os dados abaixo. A foto será enviada para o Google Drive e o veículo entrará automaticamente no estoque do site.</p>
+
+      <form id="form-veiculo" class="admin-form">
+        <div class="form-group">
+          <label for="admin-token">Senha do Lojista *</label>
+          <input type="password" id="admin-token" name="token" required placeholder="Digite sua senha de acesso">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="modelo">Marca e Modelo *</label>
+            <input type="text" id="modelo" name="modelo" required placeholder="Ex: Honda Civic EXL 2.0">
+          </div>
+
+          <div class="form-group">
+            <label for="categoria">Categoria *</label>
+            <select id="categoria" name="categoria" required>
+              <option value="Hatch">Hatch</option>
+              <option value="Sedan">Sedan</option>
+              <option value="SUV">SUV</option>
+              <option value="Utilitário">Utilitário / Picape</option>
+              <option value="Moto">Moto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ano">Ano Fab/Mod *</label>
+            <input type="text" id="ano" name="ano" required placeholder="Ex: 2021/2022">
+          </div>
+
+          <div class="form-group">
+            <label for="km">Quilometragem *</label>
+            <input type="text" id="km" name="km" required placeholder="Ex: 48.000 km">
+          </div>
+
+          <div class="form-group">
+            <label for="cambio">Câmbio *</label>
+            <select id="cambio" name="cambio">
+              <option value="Automático">Automático</option>
+              <option value="Manual">Manual</option>
+              <option value="CVT">CVT</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="preco">Preço (R$) *</label>
+            <input type="text" id="preco" name="preco" required placeholder="Ex: 98.900,00">
+          </div>
+
+          <div class="form-group">
+            <label for="status">Disponibilidade *</label>
+            <select id="status" name="status">
+              <option value="Disponível">Disponível</option>
+              <option value="Reservado">Reservado</option>
+              <option value="Vendido">Vendido (Ocultar do site)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="observacoes">Opcionais / Detalhes</label>
+          <textarea id="observacoes" name="observacoes" rows="3" placeholder="Ex: Único dono, IPVA pago, multimídia, câmera de ré, pneus novos..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="foto">Foto Principal do Veículo *</label>
+          <input type="file" id="foto" name="foto" accept="image/webp, image/jpeg, image/png" required>
+          <small>A imagem será comprimida automaticamente no navegador antes do envio para carregamento rápido.</small>
+        </div>
+
+        <button type="submit" id="btn-salvar" class="btn btn-primary btn-block">Publicar Veículo no Estoque</button>
+        <p id="admin-feedback" class="status-text" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
