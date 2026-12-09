@@ -10,7 +10,7 @@ const CONFIG = {
 };
 
 // Catálogo inicial (fallback caso o Google Sheets ainda não esteja conectado)
-const CATALOGO_DEMONSTRACAO = [
+ const CATALOGO_DEMONSTRACAO = [
   {
     id: '1',
     modelo: 'Exemplo: Volkswagen Gol 1.6 MSI',
