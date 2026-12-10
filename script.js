@@ -194,8 +194,10 @@ function inicializarAdmin() {
       return;
     }
 
+    if (btnSubmit) {
     btnSubmit.disabled = true;
     btnSubmit.textContent = 'Processando e enviando...';
+  }
     setFeedback('Comprimindo imagem e enviando para o estoque...', 'info');
 
     try {
@@ -230,8 +232,11 @@ function inicializarAdmin() {
     } catch (err) {
       setFeedback('Erro ao comunicar com o servidor. Verifique a URL do Apps Script e as permissões.', 'error');
     } finally {
+    if (btnSubmit) {
       btnSubmit.disabled = false;
       btnSubmit.textContent = 'Publicar Veículo no Estoque';
+    }
+  }
     }
   });
 }
