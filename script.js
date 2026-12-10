@@ -5,7 +5,7 @@
  */
 const CONFIG = {
   WHATSAPP_NUMBER: '5511940205185',
-  API_URL: '', // Ex: 'https://script.google.com/macros/s/AKfycbzZNnmC0bI4y480fIM5Gl9FQTjtBxKVd48cc6ysnZv19WCMRk0fOIUTMhX9bQQqcxR7HA/exec'
+  API_URL: '', // Ex: 'https://script.google.com/macros/s/AKfycbzZNnmC0bI4y480fIM5Gl9FQTjtBxKVd48cc6ysnZv19WCMRk0fOIUTMhX9bQQqcxR7HA/exec' 
   STORE_NAME: 'Skina Veículos'
 };
 
