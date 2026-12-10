@@ -47,7 +47,7 @@ async function inicializarCatalogo() {
 
   try {
     if (CONFIG.API_URL) {
-      const resposta = await fetch(https://script.google.com/macros/s/AKfycbzZNnmC0bI4y480fIM5Gl9FQTjtBxKVd48cc6ysnZv19WCMRk0fOIUTMhX9bQQqcxR7HA/exec);
+      const resposta = await fetch;
       const dados = await resposta.json();
       veiculosCache = Array.isArray(dados) ? dados.filter(v => v.status !== 'Vendido') : CATALOGO_DEMONSTRACAO;
     } else {
