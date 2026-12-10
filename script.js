@@ -167,7 +167,7 @@ function comprimirImagem(file, maxWidth = 1024, quality = 0.78) {
 function inicializarAdmin() {
   const form = document.getElementById('form-veiculo');
   const feedback = document.getElementById('admin-feedback');
-  const btnSubmit = document.getElementById('btn-publicar');
+  const btnSubmit = document.getElementById('btn-salvar');
 
   const setFeedback = (msg, tipo = 'info') => {
     if (!feedback) return;
