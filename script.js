@@ -1,6 +1,6 @@
 /**
  * Configuração Central - Skina Veículos
- * Cole a URL do seu Google Apps Script implantado em API_URL quando ativar o backend.
+ * Cole a URL do seu Google Apps Script implantado em API_URL quando ativar o backend. 
  * Enquanto estiver vazio, o site exibe o catálogo inicial de demonstração.
  */
 const CONFIG = {
