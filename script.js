@@ -1,15 +1,9 @@
-/**
- * Configuração Central - Skina Veículos
- * Cole a URL do seu Google Apps Script implantado em API_URL quando ativar o backend.
- * Enquanto estiver vazio, o site exibe o catálogo inicial de demonstração.
- */
 const CONFIG = {
   WHATSAPP_NUMBER: '5511940205185',
   API_URL: 'https://script.google.com/macros/s/AKfycbzZNnmC0bI4y480fIM5Gl9FQTjtBxKVd48cc6ysnZv19WCMRk0fOIUTMhX9bQQqcxR7HA/exec',
   STORE_NAME: 'Skina Veículos'
 };
 
-// Catálogo inicial (fallback caso o Google Sheets ainda não esteja conectado)
 const CATALOGO_DEMONSTRACAO = [
   {
     id: '1',
@@ -40,6 +34,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const anoEl = document.getElementById('ano-atual');
   if (anoEl) anoEl.textContent = new Date().getFullYear();
 
+  const btnToggleAdmin = document.getElementById('btn-toggle-admin');
+  const painelLojista = document.getElementById('painel-lojista');
+  if (btnToggleAdmin && painelLojista) {
+    btnToggleAdmin.addEventListener('click', () => {
+      painelLojista.classList.toggle('ativo');
+    });
+  }
+
   if (document.getElementById('lista-veiculos')) {
     inicializarCatalogo();
   }
@@ -54,6 +56,8 @@ async function inicializarCatalogo() {
   const buscaInput = document.getElementById('busca-veiculo');
   const categoriaSelect = document.getElementById('filtro-categoria');
 
+  if (statusEl) statusEl.textContent = 'Carregando veículos disponíveis...';
+
   try {
     if (CONFIG.API_URL) {
       const resposta = await fetch(CONFIG.API_URL);
@@ -65,6 +69,7 @@ async function inicializarCatalogo() {
       veiculosCache = CATALOGO_DEMONSTRACAO;
     }
   } catch (erro) {
+    console.error('Erro ao buscar catálogo:', erro);
     veiculosCache = CATALOGO_DEMONSTRACAO;
   }
 
@@ -88,6 +93,8 @@ async function inicializarCatalogo() {
     renderizarVeiculos(filtrados);
   };
 
+  buscaInput?.removeEventListener('input', filtrar);
+  categoriaSelect?.removeEventListener('change', filtrar);
   buscaInput?.addEventListener('input', filtrar);
   categoriaSelect?.addEventListener('change', filtrar);
   filtrar();
@@ -153,8 +160,7 @@ function comprimirImagem(file, maxWidth = 1024, quality = 0.78) {
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const base64 = canvas.toDataURL('image/webp', quality);
-        resolve(base64);
+        resolve(canvas.toDataURL('image/webp', quality));
       };
       img.onerror = reject;
       img.src = e.target.result;
@@ -175,17 +181,8 @@ function inicializarAdmin() {
     feedback.className = `feedback ${tipo}`;
   };
 
-  if (!CONFIG.API_URL) {
-    setFeedback('Aviso: Cole a URL do Google Apps Script em CONFIG.API_URL no arquivo script.js para ativar o envio direto.', 'error');
-  }
-
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-
-    if (!CONFIG.API_URL) {
-      setFeedback('Configure primeiro a CONFIG.API_URL no script.js.', 'error');
-      return;
-    }
 
     const fotoInput = document.getElementById('foto');
     const arquivo = fotoInput?.files?.[0];
@@ -195,22 +192,22 @@ function inicializarAdmin() {
     }
 
     if (btnSubmit) {
-    btnSubmit.disabled = true;
-    btnSubmit.textContent = 'Processando e enviando...';
-  }
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = 'Processando e enviando...';
+    }
     setFeedback('Comprimindo imagem e enviando para o estoque...', 'info');
 
     try {
       const fotoBase64 = await comprimirImagem(arquivo);
       const payload = {
-        token: document.getElementById('admin-token').value.trim(),
+        token: document.getElementById('admin-token')?.value.trim() || '',
         modelo: document.getElementById('modelo').value.trim(),
         categoria: document.getElementById('categoria').value,
         ano: document.getElementById('ano').value.trim(),
         km: document.getElementById('km').value.trim(),
         cambio: document.getElementById('cambio').value,
         preco: document.getElementById('preco').value.trim(),
-        status: document.getElementById('status').value,
+        status: document.getElementById('status')?.value || 'Disponível',
         observacoes: document.getElementById('observacoes').value.trim(),
         fotoBase64,
         nomeArquivo: `${Date.now()}.webp`
@@ -226,17 +223,18 @@ function inicializarAdmin() {
       if (resultado.sucesso) {
         setFeedback('Veículo publicado com sucesso no estoque!', 'success');
         form.reset();
+        await inicializarCatalogo();
       } else {
         setFeedback(resultado.mensagem || 'Não foi possível publicar.', 'error');
       }
     } catch (err) {
+      console.error('Erro no envio:', err);
       setFeedback('Erro ao comunicar com o servidor. Verifique a URL do Apps Script e as permissões.', 'error');
     } finally {
-    if (btnSubmit) {
-      btnSubmit.disabled = false;
-      btnSubmit.textContent = 'Publicar Veículo no Estoque';
-    }
-  }
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Publicar Veículo na Vitrine Agora';
+      }
     }
   });
 }
