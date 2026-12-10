@@ -1,6 +1,6 @@
 /**
  * Configuração Central - Skina Veículos
- * Cole a URL do seu Google Apps Script implantado em API_URL quando ativar o backend. 
+ * Cole a URL do seu Google Apps Script implantado em API_URL quando ativar o backend.
  * Enquanto estiver vazio, o site exibe o catálogo inicial de demonstração.
  */
 const CONFIG = {
@@ -10,7 +10,7 @@ const CONFIG = {
 };
 
 // Catálogo inicial (fallback caso o Google Sheets ainda não esteja conectado)
- const CATALOGO_DEMONSTRACAO = [
+const CATALOGO_DEMONSTRACAO = [
   {
     id: '1',
     modelo: 'Exemplo: Volkswagen Gol 1.6 MSI',
@@ -26,6 +26,15 @@ const CONFIG = {
 ];
 
 let veiculosCache = [];
+
+function escapeHTML(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   const anoEl = document.getElementById('ano-atual');
@@ -47,9 +56,11 @@ async function inicializarCatalogo() {
 
   try {
     if (CONFIG.API_URL) {
-      const resposta = await fetch;
+      const resposta = await fetch(CONFIG.API_URL);
       const dados = await resposta.json();
-      veiculosCache = Array.isArray(dados) ? dados.filter(v => v.status !== 'Vendido') : CATALOGO_DEMONSTRACAO;
+      veiculosCache = Array.isArray(dados)
+        ? dados.filter((v) => String(v.status || '').toLowerCase() !== 'vendido')
+        : CATALOGO_DEMONSTRACAO;
     } else {
       veiculosCache = CATALOGO_DEMONSTRACAO;
     }
@@ -61,18 +72,20 @@ async function inicializarCatalogo() {
     const termo = (buscaInput?.value || '').toLowerCase().trim();
     const cat = categoriaSelect?.value || 'todos';
 
-    const filtrados = veiculosCache.filter(v => {
-      const bateTexto = `${v.modelo} ${v.ano} ${v.observacoes}`.toLowerCase().includes(termo);
-      const bateCat = cat === 'todos' || v.categoria === cat;
-      return bateTexto && bateCat;
+    const filtrados = veiculosCache.filter((v) => {
+      const bateCat = cat === 'todos' || String(v.categoria || '').toLowerCase() === cat.toLowerCase();
+      const texto = `${v.modelo || ''} ${v.ano || ''} ${v.categoria || ''} ${v.cambio || ''} ${v.observacoes || ''}`.toLowerCase();
+      const bateTermo = !termo || texto.includes(termo);
+      return bateCat && bateTermo;
     });
 
-    renderizarVeiculos(filtrados);
     if (statusEl) {
       statusEl.textContent = filtrados.length === 1
         ? '1 veículo encontrado no estoque.'
         : `${filtrados.length} veículos encontrados no estoque.`;
     }
+
+    renderizarVeiculos(filtrados);
   };
 
   buscaInput?.addEventListener('input', filtrar);
@@ -89,73 +102,106 @@ function renderizarVeiculos(lista) {
     return;
   }
 
-  container.innerHTML = lista.map(v => {
+  container.innerHTML = lista.map((v) => {
     const msgZap = encodeURIComponent(
-      `Olá, vi o ${v.modelo} (${v.ano}) por R$ ${v.preco} no site da ${CONFIG.STORE_NAME} e tenho interesse!`
+      `Olá, vi o ${v.modelo || ''} (${v.ano || ''}) por R$ ${v.preco || ''} no site da ${CONFIG.STORE_NAME} e tenho interesse!`
     );
     const linkZap = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${msgZap}`;
+    const imgSrc = escapeHTML(v.foto || 'assets/images/logo-cartao.webp');
 
     return `
       <article class="vehicle-card">
         <div class="vehicle-media">
           <span class="vehicle-badge">${escapeHTML(v.status || 'Disponível')}</span>
-          <img 
-            src="${escapeHTML(v.foto || 'assets/images/logo-cartao.webp')}" 
-            alt="${escapeHTML(v.modelo)} - ${escapeHTML(v.ano)}" 
-            width="640" 
-            height="400" 
-            loading="lazy" 
-            decoding="async"
+          <img
+            src="${imgSrc}"
+            alt="${escapeHTML(v.modelo || 'Veículo')} - ${escapeHTML(CONFIG.STORE_NAME)}"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='assets/images/logo-cartao.webp';"
           >
         </div>
         <div class="vehicle-body">
-          <h3 class="vehicle-title">${escapeHTML(v.modelo)}</h3>
-          <p class="vehicle-specs">${escapeHTML(v.ano)} • ${escapeHTML(v.km)} • ${escapeHTML(v.cambio)}</p>
-          <p class="vehicle-notes">${escapeHTML(v.observacoes || '')}</p>
-          <p class="vehicle-price">R$ ${escapeHTML(v.preco)}</p>
-          <a href="${linkZap}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">
-            Tenho Interesse (WhatsApp)
-          </a>
+          <div class="vehicle-meta">
+            <span>${escapeHTML(v.categoria || 'Veículo')}</span>
+            <span>${escapeHTML(v.ano || '')}</span>
+            <span>${escapeHTML(v.km || '')}</span>
+            <span>${escapeHTML(v.cambio || '')}</span>
+          </div>
+          <h3 class="vehicle-title">${escapeHTML(v.modelo || 'Sem título')}</h3>
+          <p class="vehicle-desc">${escapeHTML(v.observacoes || '')}</p>
+          <div class="vehicle-price">R$ ${escapeHTML(v.preco || 'Consulte')}</div>
+          <div class="vehicle-actions">
+            <a class="btn btn-primary" href="${linkZap}" target="_blank" rel="noopener noreferrer">
+              Tenho Interesse (WhatsApp)
+            </a>
+          </div>
         </div>
       </article>
     `;
   }).join('');
 }
 
-function escapeHTML(str) {
-  return String(str).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
+function comprimirImagem(file, maxWidth = 1024, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const base64 = canvas.toDataURL('image/webp', quality);
+        resolve(base64);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
-/* =========================================================
-   PAINEL ADMIN DO LOJISTA (Upload para Drive + Sheets)
-   ========================================================= */
 function inicializarAdmin() {
   const form = document.getElementById('form-veiculo');
   const feedback = document.getElementById('admin-feedback');
-  const btn = document.getElementById('btn-salvar');
+  const btnSubmit = document.getElementById('btn-publicar');
+
+  const setFeedback = (msg, tipo = 'info') => {
+    if (!feedback) return;
+    feedback.textContent = msg;
+    feedback.className = `feedback ${tipo}`;
+  };
+
+  if (!CONFIG.API_URL) {
+    setFeedback('Aviso: Cole a URL do Google Apps Script em CONFIG.API_URL no arquivo script.js para ativar o envio direto.', 'error');
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    if (https://script.google.com/macros/s/AKfycbzZNnmC0bI4y480fIM5Gl9FQTjtBxKVd48cc6ysnZv19WCMRk0fOIUTMhX9bQQqcxR7HA/exec) {
-      feedback.textContent = 'Aviso: Cole a URL do Google Apps Script em CONFIG.API_URL no arquivo script.js para ativar o envio direto.';
+    if (!CONFIG.API_URL) {
+      setFeedback('Configure primeiro a CONFIG.API_URL no script.js.', 'error');
       return;
     }
 
-    const fileInput = document.getElementById('foto');
-    const arquivo = fileInput.files[0];
-    if (!arquivo) return;
+    const fotoInput = document.getElementById('foto');
+    const arquivo = fotoInput?.files?.[0];
+    if (!arquivo) {
+      setFeedback('Selecione uma foto do veículo.', 'error');
+      return;
+    }
 
-    btn.disabled = true;
-    feedback.textContent = 'Otimizando imagem e enviando para o Google Drive...';
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Processando e enviando...';
+    setFeedback('Comprimindo imagem e enviando para o estoque...', 'info');
 
     try {
-      const imagemBase64 = await comprimirImagemWebP(arquivo, 1000, 0.8);
-
+      const fotoBase64 = await comprimirImagem(arquivo);
       const payload = {
-        token: document.getElementById('admin-token').value,
+        token: document.getElementById('admin-token').value.trim(),
         modelo: document.getElementById('modelo').value.trim(),
         categoria: document.getElementById('categoria').value,
         ano: document.getElementById('ano').value.trim(),
@@ -164,49 +210,28 @@ function inicializarAdmin() {
         preco: document.getElementById('preco').value.trim(),
         status: document.getElementById('status').value,
         observacoes: document.getElementById('observacoes').value.trim(),
-        fotoBase64: imagemBase64
+        fotoBase64,
+        nomeArquivo: `${Date.now()}.webp`
       };
 
-      const res = await fetch(CONFIG.API_URL, {
+      const resp = await fetch(CONFIG.API_URL, {
         method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
 
-      const resultado = await res.json();
-
+      const resultado = await resp.json();
       if (resultado.sucesso) {
-        feedback.textContent = 'Veículo publicado com sucesso no estoque!';
+        setFeedback('Veículo publicado com sucesso no estoque!', 'success');
         form.reset();
       } else {
-        feedback.textContent = `Erro: ${resultado.erro || 'Não foi possível salvar.'}`;
+        setFeedback(resultado.mensagem || 'Não foi possível publicar.', 'error');
       }
     } catch (err) {
-      feedback.textContent = 'Falha na comunicação com o Google Apps Script. Verifique a URL e permissões.';
+      setFeedback('Erro ao comunicar com o servidor. Verifique a URL do Apps Script e as permissões.', 'error');
     } finally {
-      btn.disabled = false;
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = 'Publicar Veículo no Estoque';
     }
-  });
-}
-
-// Redimensiona e converte para WebP no cliente antes de subir ao Drive
-function comprimirImagemWebP(file, maxWidth, quality) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, maxWidth / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/webp', quality));
-      };
-      img.onerror = reject;
-      img.src = event.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
   });
 }
