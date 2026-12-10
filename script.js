@@ -139,7 +139,7 @@ function inicializarAdmin() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    if (!CONFIG.API_URL) {
+    if (https://script.google.com/macros/s/AKfycbzZNnmC0bI4y480fIM5Gl9FQTjtBxKVd48cc6ysnZv19WCMRk0fOIUTMhX9bQQqcxR7HA/exec) {
       feedback.textContent = 'Aviso: Cole a URL do Google Apps Script em CONFIG.API_URL no arquivo script.js para ativar o envio direto.';
       return;
     }
